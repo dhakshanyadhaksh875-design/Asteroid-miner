@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050914" />
+    <title>Asteroid Miner</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">Deep-space extraction protocol</p>
+          <h1>Asteroid Miner</h1>
+        </div>
+        <div class="status-pill" id="status-pill">System ready</div>
+      </header>
+
+      <section class="game-frame" aria-label="Asteroid Miner game">
+        <canvas id="game-canvas" width="960" height="540">
+          Your browser does not support the HTML canvas element.
+        </canvas>
+        <div class="hud" aria-live="polite">
+          <div><span>Ore</span><strong id="ore-value">0</strong></div>
+          <div><span>Score</span><strong id="score-value">0</strong></div>
+          <div><span>Hull</span><strong id="hull-value">100%</strong></div>
+          <div><span>Fuel</span><strong id="fuel-value">100%</strong></div>
+        </div>
+        <div class="screen-message" id="screen-message">
+          <h2>Asteroid Miner</h2>
+          <p>Collect ore and keep your hull intact.</p>
+          <button id="start-button" type="button">Launch mission</button>
+        </div>
+      </section>
+
+      <footer class="controls">
+        <div><kbd>WASD</kbd><span>or</span><kbd>Arrow keys</kbd><span>Move</span></div>
+        <div><kbd>Space</kbd><span>Mine nearby asteroid</span></div>
+        <div><kbd>P</kbd><span>Pause</span></div>
+        <div><kbd>R</kbd><span>Restart</span></div>
+      </footer>
+    </main>
+  </body>
+</html>

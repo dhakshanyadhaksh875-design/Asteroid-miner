@@ -12,6 +12,14 @@ py -m http.server 8000
 
 Then visit `http://localhost:8000`.
 
+## Test
+
+Run the dependency-free state tests with Node.js:
+
+```powershell
+node tests/game.test.js
+```
+
 ## Controls
 
 - **WASD** or **Arrow keys**: move

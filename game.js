@@ -5,8 +5,10 @@ const context = canvas.getContext("2d");
 const screenMessage = document.querySelector("#screen-message");
 const startButton = document.querySelector("#start-button");
 const statusPill = document.querySelector("#status-pill");
+const levelValue = document.querySelector("#level-value");
 const oreValue = document.querySelector("#ore-value");
 const scoreValue = document.querySelector("#score-value");
+const objectiveValue = document.querySelector("#objective-value");
 const hullValue = document.querySelector("#hull-value");
 const fuelValue = document.querySelector("#fuel-value");
 const hullStat = document.querySelector("#hull-stat");
@@ -17,6 +19,11 @@ const HEIGHT = canvas.height;
 const PLAYER_RADIUS = 13;
 const COLLISION_DAMAGE = 12;
 const COLLISION_COOLDOWN = 0.75;
+const LEVELS = [
+  { name: "Training Belt", goal: 12, asteroidCount: 9, radius: [24, 47], speed: 1 },
+  { name: "Iron Expanse", goal: 18, asteroidCount: 11, radius: [27, 51], speed: 1.35 },
+  { name: "Core Fragment", goal: 24, asteroidCount: 13, radius: [29, 55], speed: 1.7 },
+];
 const keys = new Set();
 const stars = [];
 const particles = [];
@@ -26,6 +33,8 @@ let gameState = "menu";
 let player;
 let score = 0;
 let ore = 0;
+let currentLevel = 1;
+let levelOre = 0;
 let elapsed = 0;
 let lastTime = performance.now();
 
@@ -60,7 +69,7 @@ function createPlayer() {
   };
 }
 
-function createAsteroid(x, y, radius) {
+function createAsteroid(x, y, radius, speedFactor = 1) {
   const points = [];
   const count = 9;
   for (let i = 0; i < count; i += 1) {
@@ -70,8 +79,8 @@ function createAsteroid(x, y, radius) {
     x,
     y,
     radius,
-    vx: random(-9, 9),
-    vy: random(-9, 9),
+    vx: random(-9 * speedFactor, 9 * speedFactor),
+    vy: random(-9 * speedFactor, 9 * speedFactor),
     rotation: random(0, Math.PI * 2),
     spin: random(-0.012, 0.012),
     ore: Math.ceil(radius / 10),
@@ -79,34 +88,58 @@ function createAsteroid(x, y, radius) {
   };
 }
 
-function spawnAsteroids(count = 9) {
+function spawnAsteroids(config = LEVELS[0]) {
   asteroids.length = 0;
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < config.asteroidCount; i += 1) {
     let x;
     let y;
     do {
       x = random(60, WIDTH - 60);
       y = random(80, HEIGHT - 60);
     } while (Math.hypot(x - WIDTH / 2, y - HEIGHT / 2) < 130);
-    asteroids.push(createAsteroid(x, y, random(24, 47)));
+    asteroids.push(createAsteroid(
+      x,
+      y,
+      random(config.radius[0], config.radius[1]),
+      config.speed,
+    ));
   }
 }
 
-function resetGame() {
-  player = createPlayer();
-  score = 0;
-  ore = 0;
+function setupLevel(levelNumber, carryProgress = false) {
+  currentLevel = levelNumber;
+  levelOre = 0;
   elapsed = 0;
   particles.length = 0;
-  spawnAsteroids();
+  if (!carryProgress) {
+    player = createPlayer();
+    score = 0;
+    ore = 0;
+  } else {
+    player.mining = 0;
+    player.target = null;
+  }
+  spawnAsteroids(LEVELS[currentLevel - 1]);
   updateHud();
+}
+
+function resetGame() {
+  setupLevel(1);
 }
 
 function startGame() {
   resetGame();
   gameState = "playing";
   screenMessage.classList.add("hidden");
-  statusPill.textContent = "Mission active";
+  statusPill.textContent = `Level ${currentLevel}: ${LEVELS[currentLevel - 1].name}`;
+  lastTime = performance.now();
+}
+
+function startNextLevel() {
+  setupLevel(currentLevel + 1, true);
+  gameState = "playing";
+  screenMessage.classList.add("hidden");
+  statusPill.textContent = `Level ${currentLevel}: ${LEVELS[currentLevel - 1].name}`;
   lastTime = performance.now();
 }
 
@@ -136,12 +169,29 @@ function endGame() {
   statusPill.textContent = "Mission ended";
 }
 
+function completeLevel() {
+  const isFinalLevel = currentLevel === LEVELS.length;
+  gameState = "levelcomplete";
+  screenMessage.querySelector("h2").textContent =
+    isFinalLevel ? "Mission complete" : `Level ${currentLevel} cleared`;
+  screenMessage.querySelector("p").textContent =
+    isFinalLevel
+      ? `Final score: ${score} — ore recovered: ${ore}`
+      : `${LEVELS[currentLevel - 1].name} secured. Next: ${LEVELS[currentLevel].name}.`;
+  startButton.textContent = isFinalLevel ? "Restart mission" : "Continue";
+  screenMessage.classList.remove("hidden");
+  statusPill.textContent = isFinalLevel ? "Mission complete" : "Level cleared";
+}
+
 function updateHud() {
   const hull = Math.max(0, Math.round(player.hull));
   const fuel = Math.max(0, Math.round(player.fuel));
+  const level = LEVELS[currentLevel - 1];
 
+  levelValue.textContent = `${currentLevel} / ${LEVELS.length}`;
   oreValue.textContent = String(ore);
   scoreValue.textContent = String(score);
+  objectiveValue.textContent = `${levelOre} / ${level.goal}`;
   hullValue.textContent = `${hull}%`;
   fuelValue.textContent = `${fuel}%`;
   hullStat.dataset.level = hull <= 25 ? "critical" : hull <= 50 ? "warning" : "";
@@ -192,6 +242,7 @@ function mineAsteroid(deltaTime) {
   if (player.mining >= 1) {
     target.ore -= 1;
     ore += 1;
+    levelOre += 1;
     score += 100;
     player.mining = 0;
     burst(target.x, target.y, "#67d9ff", 12);
@@ -201,8 +252,18 @@ function mineAsteroid(deltaTime) {
       burst(target.x, target.y, "#f6b54a", 22);
       score += 250;
       if (asteroids.length < 5) {
-        asteroids.push(createAsteroid(random(40, WIDTH - 40), random(70, HEIGHT - 40), random(25, 43)));
+        const config = LEVELS[currentLevel - 1];
+        asteroids.push(createAsteroid(
+          random(40, WIDTH - 40),
+          random(70, HEIGHT - 40),
+          random(config.radius[0], config.radius[1]),
+          config.speed,
+        ));
       }
+    }
+
+    if (levelOre >= LEVELS[currentLevel - 1].goal) {
+      completeLevel();
     }
   }
 }
@@ -459,6 +520,7 @@ function handleKeyUp(event) {
 
 startButton.addEventListener("click", () => {
   if (gameState === "paused") togglePause();
+  else if (gameState === "levelcomplete" && currentLevel < LEVELS.length) startNextLevel();
   else startGame();
 });
 
@@ -475,4 +537,5 @@ screenMessage.querySelector("h2").textContent = "Asteroid Miner";
 screenMessage.querySelector("p").textContent =
   "Collect ore and keep your hull intact.";
 startButton.textContent = "Launch mission";
+statusPill.textContent = "System ready";
 requestAnimationFrame(gameLoop);

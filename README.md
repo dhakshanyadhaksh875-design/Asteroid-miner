@@ -22,3 +22,8 @@ Then visit `http://localhost:8000`.
 
 The ship regenerates fuel while idle. Mining takes one second per ore unit;
 destroyed asteroids award bonus score and are replaced.
+
+## Level progression
+
+The mission has three sectors. Mine the displayed ore objective to clear a
+sector, then continue with your score, hull, and fuel carried forward.

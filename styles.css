@@ -86,7 +86,7 @@ canvas {
   top: 14px;
   left: 14px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(74px, 1fr));
+  grid-template-columns: repeat(6, minmax(74px, 1fr));
   gap: 8px;
   pointer-events: none;
 }
@@ -221,7 +221,7 @@ kbd {
     top: 8px;
     left: 8px;
     right: 8px;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .hud div {

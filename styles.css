@@ -116,6 +116,23 @@ canvas {
   font-size: 1rem;
 }
 
+.hud div[data-level="warning"] {
+  border-color: rgba(246, 181, 74, 0.55);
+  background: rgba(86, 50, 7, 0.72);
+}
+
+.hud div[data-level="critical"] {
+  border-color: rgba(255, 102, 94, 0.72);
+  background: rgba(92, 22, 20, 0.78);
+  animation: hud-alert 650ms ease-in-out infinite alternate;
+}
+
+@keyframes hud-alert {
+  to {
+    box-shadow: 0 0 18px rgba(255, 102, 94, 0.24);
+  }
+}
+
 .screen-message {
   position: absolute;
   inset: 0;

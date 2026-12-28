@@ -22,11 +22,11 @@
         <canvas id="game-canvas" width="960" height="540">
           Your browser does not support the HTML canvas element.
         </canvas>
-        <div class="hud" aria-live="polite">
+        <div class="hud" aria-label="Mission status">
           <div><span>Ore</span><strong id="ore-value">0</strong></div>
           <div><span>Score</span><strong id="score-value">0</strong></div>
-          <div><span>Hull</span><strong id="hull-value">100%</strong></div>
-          <div><span>Fuel</span><strong id="fuel-value">100%</strong></div>
+          <div id="hull-stat"><span>Hull</span><strong id="hull-value">100%</strong></div>
+          <div id="fuel-stat"><span>Fuel</span><strong id="fuel-value">100%</strong></div>
         </div>
         <div class="screen-message" id="screen-message">
           <h2>Asteroid Miner</h2>

@@ -9,9 +9,14 @@ const oreValue = document.querySelector("#ore-value");
 const scoreValue = document.querySelector("#score-value");
 const hullValue = document.querySelector("#hull-value");
 const fuelValue = document.querySelector("#fuel-value");
+const hullStat = document.querySelector("#hull-stat");
+const fuelStat = document.querySelector("#fuel-stat");
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
+const PLAYER_RADIUS = 13;
+const COLLISION_DAMAGE = 12;
+const COLLISION_COOLDOWN = 0.75;
 const keys = new Set();
 const stars = [];
 const particles = [];
@@ -51,6 +56,7 @@ function createPlayer() {
     fuel: 100,
     mining: 0,
     target: null,
+    collisionCooldown: 0,
   };
 }
 
@@ -131,10 +137,17 @@ function endGame() {
 }
 
 function updateHud() {
+  const hull = Math.max(0, Math.round(player.hull));
+  const fuel = Math.max(0, Math.round(player.fuel));
+
   oreValue.textContent = String(ore);
   scoreValue.textContent = String(score);
-  hullValue.textContent = `${Math.max(0, Math.round(player.hull))}%`;
-  fuelValue.textContent = `${Math.max(0, Math.round(player.fuel))}%`;
+  hullValue.textContent = `${hull}%`;
+  fuelValue.textContent = `${fuel}%`;
+  hullStat.dataset.level = hull <= 25 ? "critical" : hull <= 50 ? "warning" : "";
+  fuelStat.dataset.level = fuel <= 20 ? "critical" : fuel <= 40 ? "warning" : "";
+  hullValue.setAttribute("aria-label", `Hull ${hull} percent`);
+  fuelValue.setAttribute("aria-label", `Fuel ${fuel} percent`);
 }
 
 function burst(x, y, color, count = 8) {
@@ -198,6 +211,7 @@ function update(deltaTime) {
   if (gameState !== "playing") return;
 
   elapsed += deltaTime;
+  player.collisionCooldown = Math.max(0, player.collisionCooldown - deltaTime);
   const acceleration = keys.has("Shift") ? 118 : 92;
   let thrustX = 0;
   let thrustY = 0;
@@ -248,12 +262,26 @@ function update(deltaTime) {
     if (asteroid.y < -asteroid.radius) asteroid.y = HEIGHT + asteroid.radius;
     if (asteroid.y > HEIGHT + asteroid.radius) asteroid.y = -asteroid.radius;
 
-    const distance = Math.hypot(asteroid.x - player.x, asteroid.y - player.y);
-    if (distance < asteroid.radius + 13) {
-      player.hull -= 18 * deltaTime;
-      player.vx += (player.x - asteroid.x) * deltaTime * 2.2;
-      player.vy += (player.y - asteroid.y) * deltaTime * 2.2;
-      burst(player.x, player.y, "#ff665e", 2);
+    const dx = player.x - asteroid.x;
+    const dy = player.y - asteroid.y;
+    const distance = Math.hypot(dx, dy);
+    const collisionDistance = asteroid.radius + PLAYER_RADIUS;
+
+    if (distance < collisionDistance) {
+      const normalX = distance > 0 ? dx / distance : 1;
+      const normalY = distance > 0 ? dy / distance : 0;
+      const overlap = collisionDistance - distance;
+
+      player.x += normalX * overlap;
+      player.y += normalY * overlap;
+      player.vx += normalX * 90;
+      player.vy += normalY * 90;
+
+      if (player.collisionCooldown <= 0) {
+        player.hull = Math.max(0, player.hull - COLLISION_DAMAGE);
+        player.collisionCooldown = COLLISION_COOLDOWN;
+        burst(player.x, player.y, "#ff665e", 10);
+      }
     }
   }
 
@@ -337,7 +365,10 @@ function drawPlayer() {
     context.fill();
   }
 
-  context.fillStyle = "#b7e9f8";
+  context.fillStyle =
+    player.collisionCooldown > 0 && Math.floor(player.collisionCooldown * 12) % 2 === 0
+      ? "#ff665e"
+      : "#b7e9f8";
   context.beginPath();
   context.moveTo(0, -15);
   context.lineTo(12, 13);
